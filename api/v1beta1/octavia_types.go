@@ -48,6 +48,15 @@ const (
 
 	// Octavia API timeout
 	APITimeout = 120
+
+	// AmphoraSSHKeyAlgorithmECDSA is the legacy amphora SSH key algorithm.
+	AmphoraSSHKeyAlgorithmECDSA = "ecdsa"
+	// AmphoraSSHKeyAlgorithmMLDSA is the post-quantum amphora SSH key algorithm.
+	AmphoraSSHKeyAlgorithmMLDSA = "ml-dsa"
+	// AmphoraCertificateKeyAlgorithmRSA is the legacy amphora certificate key algorithm.
+	AmphoraCertificateKeyAlgorithmRSA = "rsa"
+	// AmphoraCertificateKeyAlgorithmMLDSA is the post-quantum amphora certificate key algorithm.
+	AmphoraCertificateKeyAlgorithmMLDSA = "ml-dsa"
 )
 
 // OctaviaSpec defines the desired state of Octavia
@@ -205,6 +214,11 @@ type OctaviaSpecBase struct {
 	LoadBalancerSSHPrivKey string `json:"sshPrivkeySecret,omitempty"`
 
 	// +kubebuilder:validation:Optional
+	// +kubebuilder:default={sshKeyAlgorithm: ecdsa, certificateKeyAlgorithm: rsa}
+	// AmphoraCrypto - Algorithms used to generate amphora SSH keys and certificates
+	AmphoraCrypto AmphoraCrypto `json:"amphoraCrypto,omitempty"`
+
+	// +kubebuilder:validation:Optional
 	// +kubebuilder:default={}
 	// AmphoraCustomFlavors - User-defined flavors for Octavia
 	AmphoraCustomFlavors []OctaviaAmphoraFlavor `json:"amphoraCustomFlavors,omitempty"`
@@ -253,6 +267,21 @@ type OctaviaSpecBase struct {
 	// +operator-sdk:csv:customresourcedefinitions:type=spec
 	// Auth - Parameters related to authentication (shared by all Octavia components)
 	Auth AuthSpec `json:"auth,omitempty"`
+}
+
+// AmphoraCrypto configures algorithms used for amphora key generation.
+type AmphoraCrypto struct {
+	// +kubebuilder:validation:Optional
+	// +kubebuilder:validation:Enum=ecdsa;ml-dsa
+	// +kubebuilder:default=ecdsa
+	// SSHKeyAlgorithm - Algorithm used to generate the amphora SSH key pair
+	SSHKeyAlgorithm string `json:"sshKeyAlgorithm,omitempty"`
+
+	// +kubebuilder:validation:Optional
+	// +kubebuilder:validation:Enum=rsa;ml-dsa
+	// +kubebuilder:default=rsa
+	// CertificateKeyAlgorithm - Algorithm used to generate amphora certificate keys
+	CertificateKeyAlgorithm string `json:"certificateKeyAlgorithm,omitempty"`
 }
 
 // PasswordSelector to identify the DB and AdminUser password from the Secret

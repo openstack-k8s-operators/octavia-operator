@@ -61,6 +61,8 @@ func (r *Octavia) Default() {
 
 // Default - set defaults for this Octavia spec
 func (spec *OctaviaSpec) Default() {
+	spec.OctaviaSpecBase.Default()
+
 	// Default MessagingBus.Cluster if not set
 	// Migration from deprecated fields is handled by openstack-operator
 	if spec.MessagingBus.Cluster == "" {
@@ -95,13 +97,24 @@ func (spec *OctaviaSpec) Default() {
 
 // Default - set defaults for this Octavia core spec (this version is used by the OpenStackControlplane webhook)
 func (spec *OctaviaSpecCore) Default() {
+	spec.OctaviaSpecBase.Default()
+
 	// Default MessagingBus.Cluster if not set
 	// Migration from deprecated fields is handled by openstack-operator
 	if spec.MessagingBus.Cluster == "" {
 		spec.MessagingBus.Cluster = "rabbitmq"
 	}
+	if spec.AmphoraCrypto.SSHKeyAlgorithm == "" {
+		spec.AmphoraCrypto.SSHKeyAlgorithm = AmphoraSSHKeyAlgorithmECDSA
+	}
+	if spec.AmphoraCrypto.CertificateKeyAlgorithm == "" {
+		spec.AmphoraCrypto.CertificateKeyAlgorithm = AmphoraCertificateKeyAlgorithmRSA
+	}
 }
 
+var _ webhook.Validator = &Octavia{}
+
+>>>>>>> a2a34bc (Octavia-operator PQC vulnerability fixes)
 // ValidateCreate implements webhook.Validator so a webhook will be registered for the type
 func (r *Octavia) ValidateCreate() (admission.Warnings, error) {
 	octavialog.Info("validate create", "name", r.Name)
@@ -133,6 +146,7 @@ func (r *OctaviaSpec) ValidateCreate(basePath *field.Path, namespace string) ([]
 	warnings, errs := r.OctaviaSpecBase.validateDeprecatedFieldsCreate(basePath)
 	allWarnings = append(allWarnings, warnings...)
 	allErrs = append(allErrs, errs...)
+	allErrs = append(allErrs, r.OctaviaSpecBase.validateAmphoraCrypto(basePath)...)
 
 	// validate the service override key is valid
 	allErrs = append(allErrs, service.ValidateRoutedOverrides(
@@ -155,6 +169,7 @@ func (r *OctaviaSpecCore) ValidateCreate(basePath *field.Path, namespace string)
 	warnings, errs := r.OctaviaSpecBase.validateDeprecatedFieldsCreate(basePath)
 	allWarnings = append(allWarnings, warnings...)
 	allErrs = append(allErrs, errs...)
+	allErrs = append(allErrs, r.OctaviaSpecBase.validateAmphoraCrypto(basePath)...)
 
 	// validate the service override key is valid
 	allErrs = append(allErrs, service.ValidateRoutedOverrides(
@@ -240,6 +255,26 @@ func (spec *OctaviaSpecBase) validateDeprecatedFieldsUpdate(old OctaviaSpecBase,
 	return common_webhook.ValidateDeprecatedFieldsUpdate(deprecatedFields, basePath)
 }
 
+func (spec *OctaviaSpecBase) validateAmphoraCrypto(basePath *field.Path) field.ErrorList {
+	var allErrs field.ErrorList
+	cryptoPath := basePath.Child("amphoraCrypto")
+
+	if spec.AmphoraCrypto.SSHKeyAlgorithm == AmphoraSSHKeyAlgorithmMLDSA {
+		allErrs = append(allErrs, field.Forbidden(
+			cryptoPath.Child("sshKeyAlgorithm"),
+			"ML-DSA SSH key generation is not available in this operator build",
+		))
+	}
+	if spec.AmphoraCrypto.CertificateKeyAlgorithm == AmphoraCertificateKeyAlgorithmMLDSA {
+		allErrs = append(allErrs, field.Forbidden(
+			cryptoPath.Child("certificateKeyAlgorithm"),
+			"ML-DSA certificate key generation is not available in this operator build",
+		))
+	}
+
+	return allErrs
+}
+
 // ValidateUpdate - Exported function wrapping non-exported validate functions,
 // this function can be called externally to validate an barbican spec.
 func (r *OctaviaSpec) ValidateUpdate(old OctaviaSpec, basePath *field.Path, namespace string) ([]string, field.ErrorList) {
@@ -250,6 +285,7 @@ func (r *OctaviaSpec) ValidateUpdate(old OctaviaSpec, basePath *field.Path, name
 	warnings, errs := r.OctaviaSpecBase.validateDeprecatedFieldsUpdate(old.OctaviaSpecBase, basePath)
 	allWarnings = append(allWarnings, warnings...)
 	allErrs = append(allErrs, errs...)
+	allErrs = append(allErrs, r.OctaviaSpecBase.validateAmphoraCrypto(basePath)...)
 
 	// validate the service override key is valid
 	allErrs = append(allErrs, service.ValidateRoutedOverrides(
@@ -272,6 +308,7 @@ func (r *OctaviaSpecCore) ValidateUpdate(old OctaviaSpecCore, basePath *field.Pa
 	warnings, errs := r.OctaviaSpecBase.validateDeprecatedFieldsUpdate(old.OctaviaSpecBase, basePath)
 	allWarnings = append(allWarnings, warnings...)
 	allErrs = append(allErrs, errs...)
+	allErrs = append(allErrs, r.OctaviaSpecBase.validateAmphoraCrypto(basePath)...)
 
 	// validate the service override key is valid
 	allErrs = append(allErrs, service.ValidateRoutedOverrides(
