@@ -104,6 +104,10 @@ func (spec *OctaviaSpecCore) Default() {
 	if spec.MessagingBus.Cluster == "" {
 		spec.MessagingBus.Cluster = "rabbitmq"
 	}
+}
+
+// Default sets defaults shared by the full and core Octavia specs.
+func (spec *OctaviaSpecBase) Default() {
 	if spec.AmphoraCrypto.SSHKeyAlgorithm == "" {
 		spec.AmphoraCrypto.SSHKeyAlgorithm = AmphoraSSHKeyAlgorithmECDSA
 	}
@@ -112,9 +116,6 @@ func (spec *OctaviaSpecCore) Default() {
 	}
 }
 
-var _ webhook.Validator = &Octavia{}
-
->>>>>>> a2a34bc (Octavia-operator PQC vulnerability fixes)
 // ValidateCreate implements webhook.Validator so a webhook will be registered for the type
 func (r *Octavia) ValidateCreate() (admission.Warnings, error) {
 	octavialog.Info("validate create", "name", r.Name)
