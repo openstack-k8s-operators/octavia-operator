@@ -29,6 +29,33 @@ import (
 )
 
 var _ = Describe("Octavia webhook", func() {
+	It("rejects unavailable ML-DSA algorithms", func() {
+		spec := GetDefaultOctaviaSpec()
+		spec["amphoraCrypto"] = map[string]any{
+			"sshKeyAlgorithm":         "ml-dsa",
+			"certificateKeyAlgorithm": "ml-dsa",
+		}
+
+		octaviaName := types.NamespacedName{
+			Namespace: namespace,
+			Name:      "octavia-webhook-ml-dsa-test",
+		}
+		raw := map[string]any{
+			"apiVersion": "octavia.openstack.org/v1beta1",
+			"kind":       "Octavia",
+			"metadata": map[string]any{
+				"name":      octaviaName.Name,
+				"namespace": octaviaName.Namespace,
+			},
+			"spec": spec,
+		}
+
+		err := k8sClient.Create(ctx, &unstructured.Unstructured{Object: raw})
+		Expect(err).Should(HaveOccurred())
+		Expect(err.Error()).To(ContainSubstring("ML-DSA SSH key generation is not available in this operator build"))
+		Expect(err.Error()).To(ContainSubstring("ML-DSA certificate key generation is not available in this operator build"))
+	})
+
 	It("rejects update to deprecated rabbitMqClusterName field", func() {
 		spec := GetDefaultOctaviaSpec()
 		spec["rabbitMqClusterName"] = "rabbitmq"

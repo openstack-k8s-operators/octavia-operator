@@ -48,6 +48,30 @@ spec:
           spec:
             description: OctaviaSpec defines the desired state of Octavia
             properties:
+              amphoraCrypto:
+                default:
+                  certificateKeyAlgorithm: rsa
+                  sshKeyAlgorithm: ecdsa
+                description: AmphoraCrypto - Algorithms used to generate amphora SSH
+                  keys and certificates
+                properties:
+                  certificateKeyAlgorithm:
+                    default: rsa
+                    description: CertificateKeyAlgorithm - Algorithm used to generate
+                      amphora certificate keys
+                    enum:
+                    - rsa
+                    - ml-dsa
+                    type: string
+                  sshKeyAlgorithm:
+                    default: ecdsa
+                    description: SSHKeyAlgorithm - Algorithm used to generate the
+                      amphora SSH key pair
+                    enum:
+                    - ecdsa
+                    - ml-dsa
+                    type: string
+                type: object
               amphoraCustomFlavors:
                 default: []
                 description: AmphoraCustomFlavors - User-defined flavors for Octavia
