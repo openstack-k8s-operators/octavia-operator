@@ -17,6 +17,7 @@ package octavia
 import (
 	"bytes"
 	"context"
+	"crypto"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/x509"
@@ -51,9 +52,27 @@ const (
 	OctaviaCertSecretVersion int = 2
 )
 
-// generateKey generates a PEM encoded private RSA key and applies PEM
-// encryption if given passphrase is not an empty string.
-func generateKey(passphrase []byte) (*rsa.PrivateKey, []byte, error) {
+func validateCertificateKeyAlgorithm(algorithm string) error {
+	switch algorithm {
+	case "", octaviav1.AmphoraCertificateKeyAlgorithmRSA:
+		return nil
+	case octaviav1.AmphoraCertificateKeyAlgorithmMLDSA:
+		return ErrMLDSANotAvailable
+	default:
+		return fmt.Errorf("%w: %s", ErrUnsupportedCertificateKeyAlgorithm, algorithm)
+	}
+}
+
+// generateCertificateKey generates a PEM encoded certificate key and applies
+// PEM encryption if given passphrase is not nil.
+func generateCertificateKey(algorithm string, passphrase []byte) (crypto.Signer, []byte, error) {
+	if err := validateCertificateKeyAlgorithm(algorithm); err != nil {
+		return nil, nil, err
+	}
+	return generateRSAKey(passphrase)
+}
+
+func generateRSAKey(passphrase []byte) (*rsa.PrivateKey, []byte, error) {
 	priv, err := rsa.GenerateKey(rand.Reader, 4096)
 	if err != nil {
 		return nil, nil, err
@@ -84,7 +103,7 @@ func generateKey(passphrase []byte) (*rsa.PrivateKey, []byte, error) {
 	return priv, privPEM.Bytes(), nil
 }
 
-func generateCACert(caPrivKey *rsa.PrivateKey, commonName string) ([]byte, *x509.Certificate, error) {
+func generateCACert(caPrivKey crypto.Signer, commonName string) ([]byte, *x509.Certificate, error) {
 	caTemplate := &x509.Certificate{
 		SerialNumber:          big.NewInt(2019),
 		Subject:               subjectDefault,
@@ -97,7 +116,7 @@ func generateCACert(caPrivKey *rsa.PrivateKey, commonName string) ([]byte, *x509
 	caTemplate.Subject.CommonName = commonName
 
 	caBytes, err := x509.CreateCertificate(
-		rand.Reader, caTemplate, caTemplate, &caPrivKey.PublicKey, caPrivKey)
+		rand.Reader, caTemplate, caTemplate, caPrivKey.Public(), caPrivKey)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -113,7 +132,7 @@ func generateCACert(caPrivKey *rsa.PrivateKey, commonName string) ([]byte, *x509
 }
 
 // Create a certificate and key for the client and sign it with the CA
-func generateClientCert(caTemplate *x509.Certificate, certPrivKey *rsa.PrivateKey, caPrivKey *rsa.PrivateKey, commonName string) ([]byte, error) {
+func generateClientCert(caTemplate *x509.Certificate, certPrivKey crypto.Signer, caPrivKey crypto.Signer, commonName string) ([]byte, error) {
 
 	certTemplate := &x509.Certificate{
 		SerialNumber:          big.NewInt(2019),
@@ -128,7 +147,7 @@ func generateClientCert(caTemplate *x509.Certificate, certPrivKey *rsa.PrivateKe
 	certTemplate.Subject.CommonName = commonName
 
 	certBytes, err := x509.CreateCertificate(
-		rand.Reader, certTemplate, caTemplate, &certPrivKey.PublicKey, caPrivKey)
+		rand.Reader, certTemplate, caTemplate, certPrivKey.Public(), caPrivKey)
 	if err != nil {
 		return nil, err
 	}
@@ -159,6 +178,10 @@ func EnsureAmphoraCerts(
 	ctx context.Context,
 	instance *octaviav1.Octavia,
 	h *helper.Helper) error {
+	if err := validateCertificateKeyAlgorithm(instance.Spec.AmphoraCrypto.CertificateKeyAlgorithm); err != nil {
+		return fmt.Errorf("error while validating amphora certificate key algorithm: %w", err)
+	}
+
 	var oAmpSecret *corev1.Secret
 	var serverCAPass []byte
 
@@ -181,7 +204,8 @@ func EnsureAmphoraCerts(
 			return err
 		}
 
-		serverCAKey, serverCAKeyPEM, err := generateKey(serverCAPass)
+		algorithm := instance.Spec.AmphoraCrypto.CertificateKeyAlgorithm
+		serverCAKey, serverCAKeyPEM, err := generateCertificateKey(algorithm, serverCAPass)
 		if err != nil {
 			return fmt.Errorf("error while generating server CA key: %w", err)
 		}
@@ -190,7 +214,7 @@ func EnsureAmphoraCerts(
 			return fmt.Errorf("error while generating server CA certificate: %w", err)
 		}
 
-		clientCAKey, clientCAKeyPEM, err := generateKey(nil)
+		clientCAKey, clientCAKeyPEM, err := generateCertificateKey(algorithm, nil)
 		if err != nil {
 			return fmt.Errorf("error while generating client CA key: %w", err)
 		}
@@ -199,7 +223,7 @@ func EnsureAmphoraCerts(
 			return fmt.Errorf("error while generating amphora client CA certificate: %w", err)
 		}
 
-		clientKey, clientKeyPEM, err := generateKey(nil)
+		clientKey, clientKeyPEM, err := generateCertificateKey(algorithm, nil)
 		if err != nil {
 			return fmt.Errorf("error while generating amphora client key: %w", err)
 		}

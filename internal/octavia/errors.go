@@ -25,6 +25,9 @@ var (
 	ErrOctaviaFlavorsConfig                = errors.New("none of the Octavia flavors could be configured")
 	ErrCAPassphraseInvalidChars            = errors.New("error: CA Passphrase contains invalid characters")
 	ErrConfigMapMissingKeyData             = errors.New("ConfigMap exists but has no key data")
+	ErrMLDSANotAvailable                   = errors.New("ML-DSA key generation is not available in this operator build")
+	ErrUnsupportedSSHKeyAlgorithm          = errors.New("unsupported amphora SSH key algorithm")
+	ErrUnsupportedCertificateKeyAlgorithm  = errors.New("unsupported amphora certificate key algorithm")
 
 	// Client-related errors
 	ErrServiceClientConfigNilInstance = errors.New("cannot get service client config with nil instance")

@@ -39,6 +39,24 @@ import (
 // NovaKeyPairName stores the name of the nova keypair that holds the public SSH key for access to the amphorae
 const NovaKeyPairName string = "octavia-ssh-keypair"
 
+func validateSSHKeyAlgorithm(algorithm string) error {
+	switch algorithm {
+	case "", octaviav1.AmphoraSSHKeyAlgorithmECDSA:
+		return nil
+	case octaviav1.AmphoraSSHKeyAlgorithmMLDSA:
+		return ErrMLDSANotAvailable
+	default:
+		return fmt.Errorf("%w: %s", ErrUnsupportedSSHKeyAlgorithm, algorithm)
+	}
+}
+
+func generateSSHKeys(algorithm string) (pubKey string, privKey string, err error) {
+	if err := validateSSHKeyAlgorithm(algorithm); err != nil {
+		return "", "", err
+	}
+	return generateECDSAKeys()
+}
+
 func generateECDSAKeys() (pubKey string, privKey string, err error) {
 	// generate private key
 	curve := elliptic.P521()
@@ -165,6 +183,10 @@ func EnsureAmpSSHConfig(
 	instance *octaviav1.Octavia,
 	h *helper.Helper,
 ) error {
+	if err := validateSSHKeyAlgorithm(instance.Spec.AmphoraCrypto.SSHKeyAlgorithm); err != nil {
+		return fmt.Errorf("error while validating SSH key algorithm for amphorae: %w", err)
+	}
+
 	cmap, _, err := configmap.GetConfigMap(
 		ctx, h, instance, instance.Spec.LoadBalancerSSHPubKey, 10*time.Second)
 	if err == nil && cmap.Data != nil {
@@ -182,7 +204,7 @@ func EnsureAmpSSHConfig(
 			return fmt.Errorf("error retrieving config map %s - %w", instance.Spec.LoadBalancerSSHPubKey, err)
 		}
 
-		pubKey, privKey, err := generateECDSAKeys()
+		pubKey, privKey, err := generateSSHKeys(instance.Spec.AmphoraCrypto.SSHKeyAlgorithm)
 		if err != nil {
 			return fmt.Errorf("error while generating SSH keys for amphorae: %w", err)
 		}
