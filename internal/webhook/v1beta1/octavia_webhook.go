@@ -20,12 +20,9 @@ package v1beta1
 import (
 	"context"
 	"errors"
-	"fmt"
 
-	"k8s.io/apimachinery/pkg/runtime"
 	ctrl "sigs.k8s.io/controller-runtime"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
-	"sigs.k8s.io/controller-runtime/pkg/webhook"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
 	octaviav1beta1 "github.com/openstack-k8s-operators/octavia-operator/api/v1beta1"
@@ -44,7 +41,7 @@ var octavialog = logf.Log.WithName("octavia-resource")
 
 // SetupOctaviaWebhookWithManager registers the webhook for Octavia in the manager.
 func SetupOctaviaWebhookWithManager(mgr ctrl.Manager) error {
-	return ctrl.NewWebhookManagedBy(mgr).For(&octaviav1beta1.Octavia{}).
+	return ctrl.NewWebhookManagedBy(mgr, &octaviav1beta1.Octavia{}).
 		WithValidator(&OctaviaCustomValidator{}).
 		WithDefaulter(&OctaviaCustomDefaulter{}).
 		Complete()
@@ -63,15 +60,10 @@ type OctaviaCustomDefaulter struct {
 	// TODO(user): Add more fields as needed for defaulting
 }
 
-var _ webhook.CustomDefaulter = &OctaviaCustomDefaulter{}
+var _ admission.Defaulter[*octaviav1beta1.Octavia] = &OctaviaCustomDefaulter{}
 
 // Default implements webhook.CustomDefaulter so a webhook will be registered for the Kind Octavia.
-func (d *OctaviaCustomDefaulter) Default(_ context.Context, obj runtime.Object) error {
-	octavia, ok := obj.(*octaviav1beta1.Octavia)
-
-	if !ok {
-		return fmt.Errorf("%w: %T", ErrUnexpectedObjectType, obj)
-	}
+func (d *OctaviaCustomDefaulter) Default(_ context.Context, octavia *octaviav1beta1.Octavia) error {
 	octavialog.Info("Defaulting for Octavia", "name", octavia.GetName())
 
 	// Call the defaulting logic from the API package
@@ -94,14 +86,10 @@ type OctaviaCustomValidator struct {
 	// TODO(user): Add more fields as needed for validation
 }
 
-var _ webhook.CustomValidator = &OctaviaCustomValidator{}
+var _ admission.Validator[*octaviav1beta1.Octavia] = &OctaviaCustomValidator{}
 
 // ValidateCreate implements webhook.CustomValidator so a webhook will be registered for the type Octavia.
-func (v *OctaviaCustomValidator) ValidateCreate(_ context.Context, obj runtime.Object) (admission.Warnings, error) {
-	octavia, ok := obj.(*octaviav1beta1.Octavia)
-	if !ok {
-		return nil, fmt.Errorf("%w: %T", ErrUnexpectedObjectType, obj)
-	}
+func (v *OctaviaCustomValidator) ValidateCreate(_ context.Context, octavia *octaviav1beta1.Octavia) (admission.Warnings, error) {
 	octavialog.Info("Validation for Octavia upon creation", "name", octavia.GetName())
 
 	// Call the validation logic from the API package
@@ -109,11 +97,7 @@ func (v *OctaviaCustomValidator) ValidateCreate(_ context.Context, obj runtime.O
 }
 
 // ValidateUpdate implements webhook.CustomValidator so a webhook will be registered for the type Octavia.
-func (v *OctaviaCustomValidator) ValidateUpdate(_ context.Context, oldObj, newObj runtime.Object) (admission.Warnings, error) {
-	octavia, ok := newObj.(*octaviav1beta1.Octavia)
-	if !ok {
-		return nil, fmt.Errorf("%w: %T", ErrUnexpectedNewObjectType, newObj)
-	}
+func (v *OctaviaCustomValidator) ValidateUpdate(_ context.Context, oldObj, octavia *octaviav1beta1.Octavia) (admission.Warnings, error) {
 	octavialog.Info("Validation for Octavia upon update", "name", octavia.GetName())
 
 	// Call the validation logic from the API package
@@ -121,11 +105,7 @@ func (v *OctaviaCustomValidator) ValidateUpdate(_ context.Context, oldObj, newOb
 }
 
 // ValidateDelete implements webhook.CustomValidator so a webhook will be registered for the type Octavia.
-func (v *OctaviaCustomValidator) ValidateDelete(_ context.Context, obj runtime.Object) (admission.Warnings, error) {
-	octavia, ok := obj.(*octaviav1beta1.Octavia)
-	if !ok {
-		return nil, fmt.Errorf("%w: %T", ErrUnexpectedObjectType, obj)
-	}
+func (v *OctaviaCustomValidator) ValidateDelete(_ context.Context, octavia *octaviav1beta1.Octavia) (admission.Warnings, error) {
 	octavialog.Info("Validation for Octavia upon deletion", "name", octavia.GetName())
 
 	// Call the validation logic from the API package
