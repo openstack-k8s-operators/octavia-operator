@@ -7,17 +7,17 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/gophercloud/gophercloud/v2 v2.16.0
 	github.com/k8snetworkplumbingwg/network-attachment-definition-client v1.7.7
-	github.com/onsi/ginkgo/v2 v2.35.0
+	github.com/onsi/ginkgo/v2 v2.37.0
 	github.com/onsi/gomega v1.45.0
-	github.com/openstack-k8s-operators/infra-operator/apis v0.6.1-0.20261211134856-d33697753c5c
-	github.com/openstack-k8s-operators/keystone-operator/api v0.6.1-0.20261205185406-e437366cc7d0
-	github.com/openstack-k8s-operators/lib-common/modules/common v0.6.1-0.20261210075741-fca0758a014d
-	github.com/openstack-k8s-operators/lib-common/modules/openstack v0.6.1-0.20261210075741-fca0758a014d
-	github.com/openstack-k8s-operators/lib-common/modules/test v0.6.1-0.20261210075741-fca0758a014d
-	github.com/openstack-k8s-operators/lib-common/modules/users v0.0.0-20261210075741-fca0758a014d
-	github.com/openstack-k8s-operators/mariadb-operator/api v0.6.1-0.20261210132704-81961e6d813e
+	github.com/openstack-k8s-operators/infra-operator/apis v0.6.1-0.20261214101113-5594162cc5d6
+	github.com/openstack-k8s-operators/keystone-operator/api v0.6.1-0.20261214061310-e453e2f9e880
+	github.com/openstack-k8s-operators/lib-common/modules/common v0.6.1-0.20261214162306-557c4356e183
+	github.com/openstack-k8s-operators/lib-common/modules/openstack v0.6.1-0.20261214162306-557c4356e183
+	github.com/openstack-k8s-operators/lib-common/modules/test v0.6.1-0.20261214162306-557c4356e183
+	github.com/openstack-k8s-operators/lib-common/modules/users v0.0.0-20261214162306-557c4356e183
+	github.com/openstack-k8s-operators/mariadb-operator/api v0.6.1-0.20261217155241-97a9ac905514
 	github.com/openstack-k8s-operators/octavia-operator/api v0.0.0-00010101000000-000000000000
-	github.com/openstack-k8s-operators/ovn-operator/api v0.6.1-0.20261210133217-8607b0dfaa6e
+	github.com/openstack-k8s-operators/ovn-operator/api v0.6.1-0.20261214060828-5ff256b07b60
 	go.uber.org/zap v1.28.0 // indirect
 	golang.org/x/crypto v0.61.0
 	gopkg.in/ini.v1 v1.68.0
@@ -30,7 +30,7 @@ require (
 
 require (
 	cel.dev/expr v0.25.2 // indirect
-	github.com/Masterminds/semver/v3 v3.4.0 // indirect
+	github.com/Masterminds/semver/v3 v3.5.0 // indirect
 	github.com/antlr4-go/antlr/v4 v4.13.1 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/blang/semver/v4 v4.0.0 // indirect
@@ -53,7 +53,7 @@ require (
 	github.com/google/cel-go v0.30.0 // indirect
 	github.com/google/gnostic-models v0.7.0 // indirect
 	github.com/google/go-cmp v0.7.0 // indirect
-	github.com/google/pprof v0.0.0-20260402051712-545e8a4df936 // indirect
+	github.com/google/pprof v0.0.0-20261207092506-5fc685c84086 // indirect
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.29.0 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/josharian/intern v1.0.0 // indirect
@@ -63,7 +63,7 @@ require (
 	github.com/modern-go/reflect2 v1.0.3-0.20250322232337-35a7c28c31ee // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
 	github.com/openshift/api v3.9.0+incompatible // indirect
-	github.com/openstack-k8s-operators/lib-common/modules/storage v0.6.1-0.20261203114703-7b12a9a8e5bf // indirect
+	github.com/openstack-k8s-operators/lib-common/modules/storage v0.6.1-0.20261210075741-fca0758a014d // indirect
 	github.com/pkg/errors v0.9.1 // indirect
 	github.com/prometheus/client_golang v1.22.0 // indirect
 	github.com/prometheus/client_model v0.6.2 // indirect
